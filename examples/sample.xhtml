@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui:composition
+    xmlns="http://www.w3.org/1999/xhtml"
+    xmlns:f="http://java.sun.com/jsf/core"
+    xmlns:h="http://java.sun.com/jsf/html"
+    xmlns:ui="http://java.sun.com/jsf/facelets"
+    xmlns:p="http://primefaces.org/ui">
+
+    <div class="edit-layout">
+        <!-- Sample Multi-line Command Button with unaligned attributes and Thai label -->
+        <p:commandButton
+            id               = "add-button-insert"
+            value            = "บันทึกข้อมูลและแก้ไข"
+            icon             = "pi pi-save"
+            onclick          = "PF('bui').show()"
+            onsuccess        = "PF('bui').hide()"
+            actionListener   = "#{atp01000Bean.insertButtonOnClick}"
+            process          = "@form, :formc"
+            update           = "@form, :formc" />
+        
+        <!-- Another button that needs alignment, containing long attributes and quotes inside EL -->
+        <p:commandButton
+            id               = "cancel-button"
+            value            = "ยกเลิกการแก้ไขข้อมูล"
+            icon             = "pi pi-times-circle"
+            rendered         = "#{atp01000Bean.status == 'EDITING' and atp01000Bean.count > 0}"
+            styleClass       = "ui-button-secondary"
+            actionListener   = "#{atp01000Bean.cancelButtonOnClick('confirm')}"
+            update           = "@form" />
+
+        <!-- Self-closing tag aligned poorly -->
+        <p:ajax event="rowSelect" listener="#{atp01000Bean.onRowSelect}" update=":formc" />
+    </div>
+
+</ui:composition>

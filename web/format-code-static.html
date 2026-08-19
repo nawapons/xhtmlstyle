@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XHTML Formatter (Static Web App)</title>
+    <!-- Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="static.css">
+</head>
+<body>
+
+    <header>
+        <div class="header-title">
+            <div class="header-logo">F</div>
+            <div>
+                <h1>XHTML Formatter</h1>
+                <p style="font-size: 0.75rem; color: var(--text-secondary);">PrimeFaces & XML Attributes Alignment Tool</p>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <span class="header-version">UTF-8 Thai Encoding</span>
+            <span class="header-version" style="background: var(--success-glow); border-color: var(--success);">Static Web App</span>
+        </div>
+    </header>
+
+    <div class="main-container" id="drop-zone">
+        <!-- Drag and Drop Overlay -->
+        <div class="drop-overlay" id="drop-overlay">
+            <div class="drop-icon">💧</div>
+            <h2 style="font-weight: 600;">Drop XHTML/HTML file to load</h2>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.5rem;">The file will be read entirely inside your browser</p>
+        </div>
+
+        <!-- Sidebar (Settings) -->
+        <aside class="sidebar">
+            <div class="sidebar-section">
+                <h2>Formatting Rules</h2>
+                
+                <div class="form-group">
+                    <label for="opt-mode">Execution Mode</label>
+                    <select id="opt-mode" class="select-custom">
+                        <option value="multiline-only">Multiline Tags Only (Safest)</option>
+                        <option value="all">Format All Tags</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="opt-indent">Indent size (Spaces)</label>
+                    <input type="number" id="opt-indent" class="input-text" value="4" min="1" max="8">
+                </div>
+
+                <div class="form-group">
+                    <label for="opt-min-spaces">Min spaces before '='</label>
+                    <input type="number" id="opt-min-spaces" class="input-text" value="3" min="1" max="15">
+                </div>
+
+                <div class="form-group">
+                    <label for="opt-space-after">Spaces after '='</label>
+                    <input type="number" id="opt-space-after" class="input-text" value="1" min="0" max="5">
+                </div>
+            </div>
+
+            <div class="sidebar-section" style="margin-top: auto;">
+                <div style="border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+                    <p style="font-size: 0.75rem; color: var(--text-secondary); line-height: 1.5;">
+                        This static page formats attributes vertically in multi-line tags inside XHTML / PrimeFaces source files while keeping JSF EL expressions and Thai characters intact. Works 100% in browser.
+                    </p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="workspace">
+            <!-- Control bar -->
+            <div class="control-bar">
+                <div class="file-info-container">
+                    <button class="btn btn-primary" id="btn-browse" style="box-shadow: none;">Select File...</button>
+                    <!-- Hidden file selector -->
+                    <input type="file" id="file-selector" accept=".xhtml,.html,.xml" style="display: none;">
+                    <span class="file-status-badge" id="file-name-badge">No file selected (or drag & drop one)</span>
+                </div>
+                <div style="display: flex; gap: 0.75rem;">
+                    <button class="btn btn-primary btn-disabled" id="btn-format">Format Code</button>
+                    <button class="btn btn-success btn-disabled" id="btn-download">Download File</button>
+                </div>
+            </div>
+
+            <!-- Editor View -->
+            <div class="editor-container">
+                <!-- Original Pane -->
+                <div class="editor-pane">
+                    <div class="pane-header">
+                        <span class="pane-title">Original Code</span>
+                        <span class="pane-badge badge-original">read-only</span>
+                    </div>
+                    <textarea class="code-view" id="original-view" placeholder="File content will appear here after loading..." readonly></textarea>
+                </div>
+
+                <!-- Formatted Pane -->
+                <div class="editor-pane">
+                    <div class="pane-header">
+                        <span class="pane-title">Formatted Code Preview</span>
+                        <span class="pane-badge badge-formatted" id="format-badge">no changes</span>
+                    </div>
+                    <!-- Diff element to render line comparisons -->
+                    <div class="code-view" id="formatted-view" style="display: none;"></div>
+                    <!-- Raw textarea when editing/viewing raw text -->
+                    <textarea class="code-view" id="formatted-raw-view" placeholder="Formatted preview will appear here..." readonly></textarea>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toaster" id="toaster"></div>
+
+    <script src="../src/formatter-core.js"></script>
+    <script src="static-ui.js"></script>
+</body>
+</html>
