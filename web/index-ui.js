@@ -8,6 +8,7 @@ async function apiFetch(url, options = {}) {
 // DOM Elements
         const elFilePath = document.getElementById('file-path');
         const elBtnBrowse = document.getElementById('btn-browse');
+        const elFileSelector = document.getElementById('file-selector');
         const elBtnLoad = document.getElementById('btn-load');
         const elBtnFormat = document.getElementById('btn-format');
         const elBtnSave = document.getElementById('btn-save');
@@ -30,7 +31,7 @@ async function apiFetch(url, options = {}) {
         const elOptBackup = document.getElementById('opt-backup');
         
         // State variables
-        let loadedFiles = []; // Array of { path, name, content, formattedContent, tagsFormattedCount, status }
+        let loadedFiles = []; // Array of { path, name, content, formattedContent, tagsFormattedCount, status, browserOnly }
         let activeFileIndex = -1;
 
         // Initialize Settings from API
@@ -88,8 +89,16 @@ async function apiFetch(url, options = {}) {
             }
         }
 
+        // Load files selected by the browser when no absolute path is exposed.
+        function loadBrowserFile(file) {
+            const reader = new FileReader();
+            reader.onload = event => addFileToList(file.name, file.name, event.target.result, true);
+            reader.onerror = () => showToast(`Error reading file: ${file.name}`, "error");
+            reader.readAsText(file, "UTF-8");
+        }
+
         // Add file helper
-        function addFileToList(path, name, content) {
+        function addFileToList(path, name, content, browserOnly = false) {
             const existingIndex = loadedFiles.findIndex(f => f.path === path);
             if (existingIndex !== -1) {
                 // Update existing file content
@@ -97,6 +106,7 @@ async function apiFetch(url, options = {}) {
                 loadedFiles[existingIndex].formattedContent = "";
                 loadedFiles[existingIndex].tagsFormattedCount = 0;
                 loadedFiles[existingIndex].status = "loaded";
+                loadedFiles[existingIndex].browserOnly = browserOnly;
                 
                 showToast(`Reloaded: ${name}`, "info");
                 renderFileList();
@@ -109,7 +119,8 @@ async function apiFetch(url, options = {}) {
                     content,
                     formattedContent: "",
                     tagsFormattedCount: 0,
-                    status: "loaded"
+                    status: "loaded",
+                    browserOnly
                 });
                 showToast(`Added to list: ${name}`, "success");
                 renderFileList();
@@ -130,6 +141,7 @@ async function apiFetch(url, options = {}) {
                 elFilePath.value = "";
                 elBtnFormat.classList.add('btn-disabled');
                 elBtnSave.classList.add('btn-disabled');
+                elBtnSave.textContent = "Save Changes";
                 renderFileList();
                 return;
             }
@@ -137,6 +149,7 @@ async function apiFetch(url, options = {}) {
             activeFileIndex = index;
             const file = loadedFiles[index];
             elFilePath.value = file.path;
+            elBtnSave.textContent = file.browserOnly ? "Download File" : "Save Changes";
             elOriginalView.value = file.content;
             
             // Format preview display based on current file state
@@ -238,32 +251,15 @@ async function apiFetch(url, options = {}) {
             selectFile(activeFileIndex);
         }
 
-        // Action: Browse File (Supports select multiple files)
-        elBtnBrowse.addEventListener('click', async () => {
-            elBtnBrowse.textContent = "Browsing...";
-            elBtnBrowse.classList.add('btn-disabled');
-            
-            try {
-                const response = await apiFetch('/api/browse-file', {
-                    method: 'POST'
-                });
-                
-                const data = await response.json();
-                if (response.ok && data.filePaths && data.filePaths.length > 0) {
-                    for (const filePath of data.filePaths) {
-                        await loadAndAddFile(filePath);
-                    }
-                    showToast(`Successfully added ${data.filePaths.length} files to list.`, "success");
-                } else if (response.ok) {
-                    showToast("No files selected.", "info");
-                } else {
-                    showToast(data.error || "Failed to browse files.", "error");
-                }
-            } catch (err) {
-                showToast("Error connecting to server backend", "error");
-            } finally {
-                elBtnBrowse.textContent = "Browse...";
-                elBtnBrowse.classList.remove('btn-disabled');
+        // Action: Browse File (Supports selecting multiple files)
+        elBtnBrowse.addEventListener('click', () => elFileSelector.click());
+
+        elFileSelector.addEventListener('change', event => {
+            const files = Array.from(event.target.files || []);
+            event.target.value = "";
+            for (const file of files) {
+                if (file.path) loadAndAddFile(file.path);
+                else loadBrowserFile(file);
             }
         });
 
@@ -373,10 +369,34 @@ async function apiFetch(url, options = {}) {
         });
 
         // Action: Save File (Active File)
+        function downloadFormattedFile(file, selectAfter = true) {
+            const blob = new Blob([file.formattedContent], { type: "text/plain;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = file.name;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            file.content = file.formattedContent;
+            file.formattedContent = "";
+            file.tagsFormattedCount = 0;
+            file.status = "compliant";
+            if (selectAfter) selectFile(loadedFiles.indexOf(file));
+            showToast(`Downloaded formatted file: ${file.name}`, "success");
+        }
+
         elBtnSave.addEventListener('click', async () => {
             if (activeFileIndex === -1) return;
             const file = loadedFiles[activeFileIndex];
             if (!file.formattedContent) return;
+
+            if (file.browserOnly) {
+                downloadFormattedFile(file);
+                return;
+            }
             
             elBtnSave.textContent = "Saving...";
             elBtnSave.classList.add('btn-disabled');
@@ -421,6 +441,11 @@ async function apiFetch(url, options = {}) {
             
             let saveCount = 0;
             for (const file of modifiedFiles) {
+                if (file.browserOnly) {
+                    downloadFormattedFile(file, false);
+                    saveCount++;
+                    continue;
+                }
                 try {
                     const response = await apiFetch('/api/save', {
                         method: 'POST',
@@ -521,7 +546,7 @@ async function apiFetch(url, options = {}) {
                         // Direct browser text loader fallback
                         const reader = new FileReader();
                         reader.onload = (event) => {
-                            addFileToList(file.name + " (Local Browser Text)", file.name, event.target.result);
+                            addFileToList(file.name, file.name, event.target.result, true);
                         };
                         reader.readAsText(file, "UTF-8");
                         count++;
