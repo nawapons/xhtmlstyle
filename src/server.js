@@ -65,12 +65,12 @@ function requireToken(req) {
 
 function browseCommand() {
     if (process.platform === 'win32') {
-        return "powershell -NoProfile -ExecutionPolicy Bypass -Command \"& { Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.OpenFileDialog; $f.Multiselect = $true; $f.Filter = 'XHTML/HTML Files (*.xhtml;*.html)|*.xhtml;*.html|All files (*.*)|*.*'; $f.Title = 'Select XHTML/HTML Files to Format'; $res = $f.ShowDialog(); if ($res -eq 'OK') { Write-Output $f.FileNames } }\"";
+        return "powershell -NoProfile -ExecutionPolicy Bypass -Command \"& { Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.OpenFileDialog; $f.Multiselect = $true; $f.Filter = 'XHTML Files (*.xhtml)|*.xhtml'; $f.Title = 'Select XHTML Files to Format'; $res = $f.ShowDialog(); if ($res -eq 'OK') { Write-Output $f.FileNames } }\"";
     }
     if (process.platform === 'darwin') {
-        return "osascript -e 'set theFiles to choose file of type {\"xhtml\", \"html\", \"xml\"} with prompt \"Select XHTML/HTML Files to Format\" with multiple selections allowed' -e 'set output to \"\"' -e 'repeat with aFile in theFiles' -e 'set output to output & POSIX path of aFile & linefeed' -e 'end repeat' -e 'output'";
+        return "osascript -e 'set theFiles to choose file of type {\"xhtml\"} with prompt \"Select XHTML Files to Format\" with multiple selections allowed' -e 'set output to \"\"' -e 'repeat with aFile in theFiles' -e 'set output to output & POSIX path of aFile & linefeed' -e 'end repeat' -e 'output'";
     }
-    return 'zenity --file-selection --multiple --separator="\\n" --file-filter="*.xhtml *.html" 2>/dev/null || echo ""';
+    return 'zenity --file-selection --multiple --separator="\\n" --file-filter="*.xhtml" 2>/dev/null || echo ""';
 }
 
 function runServer() {

@@ -142,6 +142,14 @@ async function apiFetch(url, options = {}) {
             button.classList.toggle('btn-disabled', disabled);
         }
 
+        function isXhtmlFile(fileName) {
+            return /\.xhtml$/i.test(fileName || '');
+        }
+
+        function rejectUnsupportedFile(fileName) {
+            showToast(`Only .xhtml files are supported: ${fileName || 'unknown file'}`, "error");
+        }
+
         function updateLineNumbers(view, gutter, value = view.value) {
             const lineCount = Math.max(1, value.split(/\r?\n/).length);
             gutter.textContent = Array.from({ length: lineCount }, (_, index) => index + 1).join('\n');
@@ -199,6 +207,11 @@ async function apiFetch(url, options = {}) {
 
         // Action: Load and Add file in memory
         async function loadAndAddFile(filePath) {
+            if (!isXhtmlFile(filePath)) {
+                rejectUnsupportedFile(filePath);
+                return false;
+            }
+
             try {
                 const response = await apiFetch('/api/load-file', {
                     method: 'POST',
@@ -210,20 +223,29 @@ async function apiFetch(url, options = {}) {
                 if (response.ok) {
                     const filename = filePath.split(/[/\\]/).pop();
                     addFileToList(filePath, filename, data.content);
+                    return true;
                 } else {
                     showToast(data.error || `Failed to load file: ${filePath}`, "error");
                 }
             } catch (err) {
                 showToast(`Error connecting to server backend for: ${filePath}`, "error");
             }
+
+            return false;
         }
 
         // Load files selected by the browser when no absolute path is exposed.
         function loadBrowserFile(file) {
+            if (!isXhtmlFile(file.name)) {
+                rejectUnsupportedFile(file.name);
+                return false;
+            }
+
             const reader = new FileReader();
             reader.onload = event => addFileToList(file.name, file.name, event.target.result, true);
             reader.onerror = () => showToast(`Error reading file: ${file.name}`, "error");
             reader.readAsText(file, "UTF-8");
+            return true;
         }
 
         // Add file helper
@@ -688,16 +710,9 @@ async function apiFetch(url, options = {}) {
                 for (let i = 0; i < e.dataTransfer.files.length; i++) {
                     const file = e.dataTransfer.files[i];
                     if (file.path) {
-                        await loadAndAddFile(file.path);
-                        count++;
+                        if (await loadAndAddFile(file.path)) count++;
                     } else {
-                        // Direct browser text loader fallback
-                        const reader = new FileReader();
-                        reader.onload = (event) => {
-                            addFileToList(file.name, file.name, event.target.result, true);
-                        };
-                        reader.readAsText(file, "UTF-8");
-                        count++;
+                        if (loadBrowserFile(file)) count++;
                     }
                 }
                 showToast(`Dropped and processed ${count} files.`, "info");

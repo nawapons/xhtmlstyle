@@ -43,8 +43,8 @@ module.exports = {
                 }
             },
             fontFamily: {
-                sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-                mono: ['"Fira Code"', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace']
+                sans: ['"JetBrainsMono Nerd Font"', '"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
+                mono: ['"JetBrainsMono Nerd Font"', '"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace']
             },
             boxShadow: {
                 panel: '0 18px 50px rgba(0, 0, 0, 0.24)',

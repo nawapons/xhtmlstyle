@@ -9,6 +9,7 @@ A local XHTML and PrimeFaces formatter with a command-line interface and a deskt
 - Shows original and formatted code side by side with line numbers
 - Highlights changed lines before saving
 - Provides 16 selectable light and dark editor themes
+- GUI uploads currently accept `.xhtml` files only
 - Creates `.bak` backups when saving by default
 - Preserves Thai characters and UTF-8 file content
 
@@ -29,7 +30,7 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000) if it does not open automati
 
 The GUI workflow is:
 
-1. Open a file with `Browse`, `Open`, or drag and drop.
+1. Open an `.xhtml` file with `Browse`, `Open`, or drag and drop.
 2. Choose formatting rules in the configuration panel.
 3. Click `Format` and review the line-numbered comparison.
 4. Click `Save` to write the result; the `.bak` option is enabled by default.
