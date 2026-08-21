@@ -35,6 +35,10 @@ async function apiFetch(url, options = {}) {
         const elThemeToggle = document.getElementById('theme-toggle');
         const elThemeLabel = document.getElementById('theme-label');
         const elThemeMenu = document.getElementById('theme-menu');
+        const elStartupScreen = document.getElementById('startup-screen');
+        const elStartupStatus = document.getElementById('startup-status');
+        const elStartupProgressBar = document.getElementById('startup-progress-bar');
+        const elStartupProgressValue = document.getElementById('startup-progress-value');
 
         const palette = (bg, surface, raised, border, text, secondary, muted, primary, primaryHover, success, danger, syntaxTag, syntaxNumber) => ({
             bg, surface, raised, border, text, textSecondary: secondary, muted, primary, primaryHover, success, danger, syntaxTag, syntaxNumber
@@ -125,6 +129,36 @@ async function apiFetch(url, options = {}) {
             savedTheme = '';
         }
         applyTheme(savedTheme);
+
+        let startupProgress = 8;
+        let startupFinished = false;
+        const startupStartedAt = performance.now();
+        const startupTimer = setInterval(() => {
+            startupProgress = Math.min(88, startupProgress + 4);
+            updateStartupProgress(startupProgress, startupProgress < 45 ? 'Loading workspace...' : 'Preparing editor...');
+        }, 80);
+
+        function updateStartupProgress(value, status) {
+            if (!elStartupScreen) return;
+            elStartupProgressBar.style.width = `${value}%`;
+            elStartupProgressValue.textContent = `${value}%`;
+            elStartupStatus.textContent = status;
+        }
+
+        function finishStartup() {
+            if (startupFinished || !elStartupScreen) return;
+            startupFinished = true;
+            clearInterval(startupTimer);
+            updateStartupProgress(100, 'Ready to format.');
+            const revealDelay = Math.max(0, 650 - (performance.now() - startupStartedAt));
+            setTimeout(() => {
+                elStartupScreen.classList.add('is-ready');
+                setTimeout(() => elStartupScreen.remove(), 550);
+            }, revealDelay);
+        }
+
+        setTimeout(finishStartup, 1800);
+
         elThemeToggle.addEventListener('click', () => {
             const isOpen = !elThemeMenu.classList.contains('hidden');
             elThemeMenu.classList.toggle('hidden', isOpen);
@@ -178,7 +212,8 @@ async function apiFetch(url, options = {}) {
                 const sep = config.platform === 'win32' ? '\\' : '/';
                 elFilePath.placeholder = `e.g. ${config.currentDir}${sep}examples${sep}sample.xhtml`;
             })
-            .catch(err => showToast("Error connecting to server backend", "error"));
+            .catch(err => showToast("Error connecting to server backend", "error"))
+            .finally(finishStartup);
 
         // Toast Helper
         function showToast(message, type = "success") {

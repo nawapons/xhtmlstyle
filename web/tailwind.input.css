@@ -184,6 +184,126 @@
         @apply border-l-4 border-l-accent;
     }
 
+    .startup-screen {
+        @apply fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-ink text-slate-100 transition-opacity duration-500;
+        background-image: radial-gradient(circle at 50% 42%, rgb(var(--theme-primary) / 0.16), transparent 24rem);
+    }
+
+    .startup-screen::before,
+    .startup-screen::after {
+        content: '';
+        @apply pointer-events-none absolute inset-0;
+    }
+
+    .startup-screen::before {
+        background-image: linear-gradient(rgb(var(--theme-border) / 0.22) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--theme-border) / 0.22) 1px, transparent 1px);
+        background-size: 42px 42px;
+        mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent);
+        opacity: 0.28;
+    }
+
+    .startup-screen::after {
+        background: linear-gradient(180deg, transparent 0%, rgb(var(--theme-primary) / 0.08) 48%, transparent 52%);
+        animation: startup-scan 3.2s linear infinite;
+    }
+
+    .startup-screen.is-ready {
+        @apply pointer-events-none opacity-0;
+    }
+
+    .startup-card {
+        @apply relative z-10 w-[min(26rem,calc(100vw-3rem))] rounded-2xl border border-line bg-panel/90 p-8 text-center shadow-panel backdrop-blur-xl;
+    }
+
+    .startup-mark {
+        @apply relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-accent/50 bg-accent text-2xl font-bold text-white;
+        animation: startup-float 2.4s ease-in-out infinite;
+    }
+
+    .startup-mark::after {
+        content: '';
+        @apply absolute -inset-2 rounded-[1.25rem] border border-accent/30;
+        animation: startup-ring 1.8s ease-out infinite;
+    }
+
+    .startup-mark i {
+        @apply absolute h-1 w-1 rounded-full bg-slate-100/80;
+        animation: startup-orbit 1.8s linear infinite;
+    }
+
+    .startup-mark i:nth-child(2) {
+        @apply -right-3 top-3;
+    }
+
+    .startup-mark i:nth-child(3) {
+        @apply -bottom-2 left-5;
+        animation-delay: -0.6s;
+    }
+
+    .startup-mark i:nth-child(4) {
+        @apply -left-3 bottom-5;
+        animation-delay: -1.2s;
+    }
+
+    .startup-kicker {
+        @apply mt-6 text-[10px] font-semibold uppercase tracking-[0.22em] text-accent;
+    }
+
+    .startup-progress {
+        @apply mt-7 h-2 overflow-hidden rounded-full border border-line bg-ink/80 p-px;
+    }
+
+    .startup-progress-bar {
+        @apply h-full rounded-full bg-accent transition-[width] duration-300 ease-out;
+        position: relative;
+        width: 0%;
+        background-image: linear-gradient(90deg, rgb(var(--theme-primary)), rgb(var(--theme-primary-hover)));
+    }
+
+    .startup-progress-bar::after {
+        content: '';
+        @apply absolute inset-y-0 w-16 bg-white/35 blur-sm;
+        animation: startup-sheen 1.4s ease-in-out infinite;
+    }
+
+    @keyframes startup-float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-5px); }
+    }
+
+    @keyframes startup-ring {
+        0% { opacity: 0.8; transform: scale(0.9); }
+        100% { opacity: 0; transform: scale(1.22); }
+    }
+
+    @keyframes startup-orbit {
+        0% { transform: translate(0, 0); opacity: 0.35; }
+        50% { opacity: 1; }
+        100% { transform: translate(2px, -2px); opacity: 0.35; }
+    }
+
+    @keyframes startup-sheen {
+        0% { left: -4rem; }
+        100% { left: calc(100% + 4rem); }
+    }
+
+    @keyframes startup-scan {
+        0% { transform: translateY(-100%); }
+        100% { transform: translateY(100%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .startup-screen,
+        .startup-mark,
+        .startup-mark::after,
+        .startup-mark i,
+        .startup-screen::after,
+        .startup-progress-bar::after {
+            animation: none;
+            transition: none;
+        }
+    }
+
     .drop-overlay {
         @apply pointer-events-none absolute inset-4 z-50 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-accent bg-ink/95 text-center opacity-0 backdrop-blur transition-opacity;
     }
