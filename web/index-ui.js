@@ -13,8 +13,10 @@ async function apiFetch(url, options = {}) {
         const elBtnFormat = document.getElementById('btn-format');
         const elBtnSave = document.getElementById('btn-save');
         const elOriginalView = document.getElementById('original-view');
+        const elOriginalLines = document.getElementById('original-lines');
         const elFormattedView = document.getElementById('formatted-view');
         const elFormattedRawView = document.getElementById('formatted-raw-view');
+        const elFormattedLines = document.getElementById('formatted-lines');
         const elFormatBadge = document.getElementById('format-badge');
         
         // Multi-file DOM Elements
@@ -29,6 +31,132 @@ async function apiFetch(url, options = {}) {
         const elOptMinSpaces = document.getElementById('opt-min-spaces');
         const elOptSpaceAfter = document.getElementById('opt-space-after');
         const elOptBackup = document.getElementById('opt-backup');
+        const elThemeControl = document.getElementById('theme-control');
+        const elThemeToggle = document.getElementById('theme-toggle');
+        const elThemeLabel = document.getElementById('theme-label');
+        const elThemeMenu = document.getElementById('theme-menu');
+
+        const palette = (bg, surface, raised, border, text, secondary, muted, primary, primaryHover, success, danger, syntaxTag, syntaxNumber) => ({
+            bg, surface, raised, border, text, textSecondary: secondary, muted, primary, primaryHover, success, danger, syntaxTag, syntaxNumber
+        });
+
+        const themeDefinitions = [
+            { id: 'tokyo-night', label: 'Tokyo Night', mode: 'Dark', colors: palette('26 27 46', '31 35 53', '36 40 59', '41 46 66', '192 202 245', '169 177 214', '86 95 137', '187 154 247', '122 162 247', '158 206 106', '247 118 142', '125 207 255', '255 158 100') },
+            { id: 'tokyo-night-day', label: 'Tokyo Night Day', mode: 'Light', colors: palette('230 231 237', '247 247 251', '255 255 255', '205 208 218', '31 35 53', '65 72 104', '111 119 145', '90 74 120', '52 84 155', '72 121 44', '193 57 76', '15 118 153', '166 91 20') },
+            { id: 'catppuccin-mocha', label: 'Catppuccin Mocha', mode: 'Dark', colors: palette('30 30 46', '24 24 37', '49 50 68', '69 71 90', '205 214 244', '186 194 222', '127 132 156', '203 166 247', '245 194 231', '166 227 161', '243 139 168', '137 220 235', '250 179 135') },
+            { id: 'catppuccin-latte', label: 'Catppuccin Latte', mode: 'Light', colors: palette('239 241 245', '245 245 245', '255 255 255', '188 192 204', '76 79 105', '92 95 119', '140 143 161', '136 57 239', '114 135 253', '64 160 43', '210 15 57', '4 165 229', '254 100 11') },
+            { id: 'nord', label: 'Nord', mode: 'Dark', colors: palette('46 52 64', '59 66 82', '67 76 94', '76 86 106', '236 239 244', '216 222 233', '129 161 193', '136 192 208', '143 188 187', '163 190 140', '191 97 106', '129 161 193', '235 203 139') },
+            { id: 'nord-light', label: 'Nord Light', mode: 'Light', colors: palette('236 239 244', '229 233 240', '216 222 233', '197 203 213', '46 52 64', '59 66 82', '94 129 172', '94 129 172', '129 161 193', '79 122 74', '191 97 106', '94 129 172', '183 121 31') },
+            { id: 'one-dark', label: 'One Dark Pro', mode: 'Dark', colors: palette('40 44 52', '33 37 43', '44 50 60', '62 68 81', '171 178 191', '157 165 180', '92 99 112', '97 175 239', '82 139 255', '152 195 121', '224 108 117', '86 182 194', '209 154 102') },
+            { id: 'one-light', label: 'One Light', mode: 'Light', colors: palette('250 250 250', '255 255 255', '240 240 240', '212 212 212', '56 58 66', '105 108 119', '160 161 167', '64 120 242', '1 132 188', '80 161 79', '228 86 73', '1 132 188', '193 132 1') },
+            { id: 'rose-pine-moon', label: 'Rosé Pine Moon', mode: 'Dark', colors: palette('35 33 54', '42 39 63', '57 53 82', '68 65 90', '224 222 244', '144 140 170', '110 106 134', '196 167 231', '235 188 186', '156 207 216', '235 111 146', '156 207 216', '246 193 119') },
+            { id: 'rose-pine-dawn', label: 'Rosé Pine Dawn', mode: 'Light', colors: palette('250 244 237', '255 253 248', '242 233 222', '223 214 204', '87 82 121', '121 117 147', '152 147 165', '144 122 169', '215 130 126', '86 148 159', '180 99 122', '86 148 159', '234 157 52') },
+            { id: 'ayu-mirage', label: 'Ayu Mirage', mode: 'Dark', colors: palette('31 36 48', '36 41 54', '45 51 67', '59 66 82', '203 204 198', '112 122 140', '92 103 115', '255 204 102', '255 213 128', '186 230 126', '242 135 121', '92 207 230', '255 173 102') },
+            { id: 'ayu-light', label: 'Ayu Light', mode: 'Light', colors: palette('250 250 250', '255 255 255', '240 240 240', '216 216 216', '92 103 115', '112 122 140', '134 150 165', '242 174 73', '230 162 60', '134 179 0', '240 113 113', '85 180 212', '242 174 73') },
+            { id: 'monokai-pro', label: 'Monokai Pro', mode: 'Dark', colors: palette('39 40 34', '46 46 46', '62 61 50', '73 72 62', '248 248 242', '207 207 194', '117 113 94', '166 226 46', '230 219 116', '166 226 46', '249 38 114', '102 217 239', '253 151 31') },
+            { id: 'monokai-light', label: 'Monokai Light', mode: 'Light', colors: palette('250 248 242', '255 255 255', '241 239 232', '216 212 200', '64 62 61', '105 105 105', '143 140 131', '122 143 0', '166 124 0', '110 156 0', '199 37 78', '0 140 155', '161 92 0') },
+            { id: 'gruvbox-dark', label: 'Gruvbox Dark', mode: 'Dark', colors: palette('40 40 40', '50 48 47', '60 56 54', '80 73 69', '235 219 178', '213 196 161', '146 131 116', '131 165 152', '142 192 124', '184 187 38', '251 73 52', '131 165 152', '215 153 33') },
+            { id: 'gruvbox-light', label: 'Gruvbox Light', mode: 'Light', colors: palette('251 241 199', '249 245 215', '235 219 178', '213 196 161', '60 56 54', '80 73 69', '124 111 100', '7 102 120', '66 123 88', '121 116 14', '157 0 6', '7 102 120', '181 118 20') }
+        ];
+        const themesById = Object.fromEntries(themeDefinitions.map(theme => [theme.id, theme]));
+
+        function renderThemeMenu() {
+            elThemeMenu.innerHTML = '';
+            for (const theme of themeDefinitions) {
+                const option = document.createElement('button');
+                option.type = 'button';
+                option.className = 'theme-option';
+                option.setAttribute('role', 'option');
+                option.dataset.theme = theme.id;
+                option.setAttribute('aria-label', `${theme.label}, ${theme.mode} theme`);
+
+                const swatch = document.createElement('span');
+                swatch.className = 'theme-option-swatch';
+                swatch.style.background = `linear-gradient(135deg, rgb(${theme.colors.primary}), rgb(${theme.colors.syntaxTag}))`;
+
+                const copy = document.createElement('span');
+                copy.className = 'min-w-0';
+                const name = document.createElement('span');
+                name.className = 'block truncate font-medium';
+                name.textContent = theme.label;
+                const mode = document.createElement('span');
+                mode.className = 'theme-option-meta block';
+                mode.textContent = theme.mode;
+                copy.append(name, mode);
+                option.append(swatch, copy);
+                option.addEventListener('click', () => {
+                    applyTheme(theme.id);
+                    closeThemeMenu();
+                });
+                elThemeMenu.appendChild(option);
+            }
+        }
+
+        function applyTheme(themeId) {
+            const theme = themesById[themeId] || themesById['tokyo-night'];
+            document.documentElement.dataset.theme = theme.id;
+            document.documentElement.style.colorScheme = theme.mode === 'Light' ? 'light' : 'dark';
+            for (const [name, value] of Object.entries(theme.colors)) {
+                document.documentElement.style.setProperty(`--theme-${name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`, value);
+            }
+            elThemeLabel.textContent = theme.label;
+            for (const option of elThemeMenu.querySelectorAll('.theme-option')) {
+                const active = option.dataset.theme === theme.id;
+                option.classList.toggle('active', active);
+                option.setAttribute('aria-selected', active ? 'true' : 'false');
+            }
+            try {
+                localStorage.setItem('xhtml-formatter-theme', theme.id);
+            } catch (error) {
+                // Theme still applies when storage is unavailable.
+            }
+        }
+
+        function closeThemeMenu() {
+            elThemeMenu.classList.add('hidden');
+            elThemeToggle.setAttribute('aria-expanded', 'false');
+        }
+
+        renderThemeMenu();
+        let savedTheme = '';
+        try {
+            savedTheme = localStorage.getItem('xhtml-formatter-theme') || '';
+        } catch (error) {
+            savedTheme = '';
+        }
+        applyTheme(savedTheme);
+        elThemeToggle.addEventListener('click', () => {
+            const isOpen = !elThemeMenu.classList.contains('hidden');
+            elThemeMenu.classList.toggle('hidden', isOpen);
+            elThemeToggle.setAttribute('aria-expanded', String(!isOpen));
+        });
+        document.addEventListener('click', event => {
+            if (!elThemeControl.contains(event.target)) closeThemeMenu();
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') closeThemeMenu();
+        });
+
+        function setButtonDisabled(button, disabled) {
+            button.disabled = disabled;
+            button.classList.toggle('btn-disabled', disabled);
+        }
+
+        function updateLineNumbers(view, gutter, value = view.value) {
+            const lineCount = Math.max(1, value.split(/\r?\n/).length);
+            gutter.textContent = Array.from({ length: lineCount }, (_, index) => index + 1).join('\n');
+            gutter.scrollTop = view.scrollTop;
+        }
+
+        function syncLineNumbers(view, gutter) {
+            view.addEventListener('scroll', () => {
+                gutter.scrollTop = view.scrollTop;
+            });
+        }
+
+        syncLineNumbers(elOriginalView, elOriginalLines);
+        syncLineNumbers(elFormattedView, elFormattedLines);
+        syncLineNumbers(elFormattedRawView, elFormattedLines);
         
         // State variables
         let loadedFiles = []; // Array of { path, name, content, formattedContent, tagsFormattedCount, status, browserOnly }
@@ -49,6 +177,7 @@ async function apiFetch(url, options = {}) {
             const toaster = document.getElementById('toaster');
             const toast = document.createElement('div');
             toast.className = `toast toast-${type}`;
+            toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
             
             let icon = "🔔";
             if (type === "success") icon = "✅";
@@ -134,14 +263,16 @@ async function apiFetch(url, options = {}) {
                 activeFileIndex = -1;
                 elOriginalView.value = "";
                 elFormattedRawView.value = "";
+                updateLineNumbers(elOriginalView, elOriginalLines, "");
+                updateLineNumbers(elFormattedRawView, elFormattedLines, "");
                 elFormattedRawView.style.display = "block";
                 elFormattedView.style.display = "none";
                 elFormatBadge.textContent = "no file selected";
                 elFormatBadge.className = "pane-badge";
                 elFilePath.value = "";
-                elBtnFormat.classList.add('btn-disabled');
-                elBtnSave.classList.add('btn-disabled');
-                elBtnSave.textContent = "Save Changes";
+                setButtonDisabled(elBtnFormat, true);
+                setButtonDisabled(elBtnSave, true);
+                elBtnSave.textContent = "Save";
                 renderFileList();
                 return;
             }
@@ -149,35 +280,38 @@ async function apiFetch(url, options = {}) {
             activeFileIndex = index;
             const file = loadedFiles[index];
             elFilePath.value = file.path;
-            elBtnSave.textContent = file.browserOnly ? "Download File" : "Save Changes";
+            elBtnSave.textContent = file.browserOnly ? "Download" : "Save";
             elOriginalView.value = file.content;
+            updateLineNumbers(elOriginalView, elOriginalLines, file.content);
             
             // Format preview display based on current file state
             if (file.formattedContent) {
                 elFormattedRawView.value = file.formattedContent;
+                updateLineNumbers(elFormattedRawView, elFormattedLines, file.formattedContent);
                 if (file.tagsFormattedCount === 0) {
                     elFormattedRawView.style.display = "block";
                     elFormattedView.style.display = "none";
                     elFormatBadge.textContent = "Compliant (0 changes)";
                     elFormatBadge.className = "pane-badge badge-formatted";
-                    elBtnSave.classList.add('btn-disabled');
+                    setButtonDisabled(elBtnSave, true);
                 } else {
                     elFormatBadge.textContent = `${file.tagsFormattedCount} tags changed`;
                     elFormatBadge.className = "pane-badge badge-formatted";
                     renderDiff(file.content, file.formattedContent);
-                    elBtnSave.classList.remove('btn-disabled');
+                    setButtonDisabled(elBtnSave, false);
                 }
             } else {
                 // Unformatted state
                 elFormattedRawView.value = "";
+                updateLineNumbers(elFormattedRawView, elFormattedLines, "");
                 elFormattedRawView.style.display = "block";
                 elFormattedView.style.display = "none";
                 elFormatBadge.textContent = "unformatted";
                 elFormatBadge.className = "pane-badge";
-                elBtnSave.classList.add('btn-disabled');
+                setButtonDisabled(elBtnSave, true);
             }
             
-            elBtnFormat.classList.remove('btn-disabled');
+            setButtonDisabled(elBtnFormat, false);
             renderFileList();
         }
 
@@ -187,29 +321,39 @@ async function apiFetch(url, options = {}) {
             elFileCount.textContent = loadedFiles.length;
             
             if (loadedFiles.length === 0) {
-                elFileItemsContainer.innerHTML = `<div class="no-files-placeholder">No files loaded.<br>Use Browse or drag & drop.</div>`;
-                elBtnFormatAll.classList.add('btn-disabled');
-                elBtnSaveAll.classList.add('btn-disabled');
+                elFileItemsContainer.innerHTML = `<div class="no-files-placeholder">No files loaded.<br>Use Open or drop files here.</div>`;
+                setButtonDisabled(elBtnFormatAll, true);
+                setButtonDisabled(elBtnSaveAll, true);
                 return;
             }
             
-            elBtnFormatAll.classList.remove('btn-disabled');
+            setButtonDisabled(elBtnFormatAll, false);
             
             const hasModified = loadedFiles.some(f => f.status === 'modified');
             if (hasModified) {
-                elBtnSaveAll.classList.remove('btn-disabled');
+                setButtonDisabled(elBtnSaveAll, false);
             } else {
-                elBtnSaveAll.classList.add('btn-disabled');
+                setButtonDisabled(elBtnSaveAll, true);
             }
             
             loadedFiles.forEach((file, idx) => {
                 const item = document.createElement('div');
                 item.className = `file-item ${activeFileIndex === idx ? 'active' : ''}`;
                 item.title = file.path;
+                item.setAttribute('role', 'button');
+                item.tabIndex = 0;
+                item.setAttribute('aria-label', `Open ${file.name}`);
+                item.setAttribute('aria-pressed', activeFileIndex === idx ? 'true' : 'false');
                 
                 item.addEventListener('click', (e) => {
                     if (e.target.classList.contains('file-item-remove')) return;
                     selectFile(idx);
+                });
+                item.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        selectFile(idx);
+                    }
                 });
                 
                 const info = document.createElement('div');
@@ -225,11 +369,14 @@ async function apiFetch(url, options = {}) {
                 info.appendChild(dot);
                 info.appendChild(name);
                 
-                const remove = document.createElement('span');
+                const remove = document.createElement('button');
+                remove.type = 'button';
                 remove.className = 'file-item-remove';
                 remove.innerHTML = '&times;';
                 remove.title = 'Remove file';
-                remove.addEventListener('click', () => {
+                remove.setAttribute('aria-label', `Remove ${file.name}`);
+                remove.addEventListener('click', (event) => {
+                    event.stopPropagation();
                     removeFile(idx);
                 });
                 
@@ -271,10 +418,10 @@ async function apiFetch(url, options = {}) {
                 return;
             }
             elBtnLoad.textContent = "Loading...";
-            elBtnLoad.classList.add('btn-disabled');
+            setButtonDisabled(elBtnLoad, true);
             await loadAndAddFile(filePath);
-            elBtnLoad.textContent = "Load File";
-            elBtnLoad.classList.remove('btn-disabled');
+            elBtnLoad.textContent = "Open";
+            setButtonDisabled(elBtnLoad, false);
         });
 
         // Action: Format Code (Active File)
@@ -324,7 +471,7 @@ async function apiFetch(url, options = {}) {
         elBtnFormatAll.addEventListener('click', async () => {
             if (loadedFiles.length === 0) return;
             elBtnFormatAll.textContent = "Formatting...";
-            elBtnFormatAll.classList.add('btn-disabled');
+            setButtonDisabled(elBtnFormatAll, true);
             
             const options = {
                 mode: elOptMode.value,
@@ -358,8 +505,8 @@ async function apiFetch(url, options = {}) {
             }
             
             showToast(`Batch formatted all files! ${formatCount} files need review.`, "success");
-            elBtnFormatAll.textContent = "Format All";
-            elBtnFormatAll.classList.remove('btn-disabled');
+            elBtnFormatAll.textContent = "Format all";
+            setButtonDisabled(elBtnFormatAll, false);
             
             if (activeFileIndex !== -1) {
                 selectFile(activeFileIndex);
@@ -399,7 +546,7 @@ async function apiFetch(url, options = {}) {
             }
             
             elBtnSave.textContent = "Saving...";
-            elBtnSave.classList.add('btn-disabled');
+            setButtonDisabled(elBtnSave, true);
             
             try {
                 const response = await apiFetch('/api/save', {
@@ -426,8 +573,8 @@ async function apiFetch(url, options = {}) {
             } catch (err) {
                 showToast("Error connecting to server backend", "error");
             } finally {
-                elBtnSave.textContent = "Save Changes";
-                elBtnSave.classList.remove('btn-disabled');
+                elBtnSave.textContent = "Save";
+                setButtonDisabled(elBtnSave, false);
             }
         });
 
@@ -437,7 +584,7 @@ async function apiFetch(url, options = {}) {
             if (modifiedFiles.length === 0) return;
             
             elBtnSaveAll.textContent = "Saving...";
-            elBtnSaveAll.classList.add('btn-disabled');
+            setButtonDisabled(elBtnSaveAll, true);
             
             let saveCount = 0;
             for (const file of modifiedFiles) {
@@ -470,8 +617,8 @@ async function apiFetch(url, options = {}) {
             }
             
             showToast(`Batch saved ${saveCount} files successfully!`, "success");
-            elBtnSaveAll.textContent = "Save All";
-            elBtnSaveAll.classList.remove('btn-disabled');
+            elBtnSaveAll.textContent = "Save all";
+            setButtonDisabled(elBtnSaveAll, false);
             
             if (activeFileIndex !== -1) {
                 selectFile(activeFileIndex);
@@ -488,6 +635,7 @@ async function apiFetch(url, options = {}) {
             elFormattedRawView.style.display = "none";
             elFormattedView.style.display = "block";
             elFormattedView.innerHTML = "";
+            updateLineNumbers(elFormattedView, elFormattedLines, form);
             
             const maxLines = Math.max(origLines.length, formLines.length);
             

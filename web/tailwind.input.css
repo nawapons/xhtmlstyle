@@ -1,0 +1,218 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        color-scheme: dark;
+        --theme-bg: 26 27 46;
+        --theme-surface: 31 35 53;
+        --theme-raised: 36 40 59;
+        --theme-border: 41 46 66;
+        --theme-text: 192 202 245;
+        --theme-text-secondary: 169 177 214;
+        --theme-muted: 86 95 137;
+        --theme-primary: 187 154 247;
+        --theme-primary-hover: 122 162 247;
+        --theme-success: 158 206 106;
+        --theme-danger: 247 118 142;
+        --theme-syntax-tag: 125 207 255;
+        --theme-syntax-number: 255 158 100;
+    }
+
+    * {
+        @apply border-line;
+    }
+
+    body {
+        @apply min-h-screen overflow-hidden bg-ink font-sans text-slate-100 antialiased;
+        background-image: radial-gradient(circle at 80% -20%, rgb(var(--theme-primary) / 0.16), transparent 36rem);
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+        font: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    [tabindex]:focus-visible {
+        @apply outline-none ring-2 ring-accent/70 ring-offset-2 ring-offset-ink;
+    }
+
+    ::selection {
+        @apply bg-accent/40 text-white;
+    }
+}
+
+@layer components {
+    .btn {
+        @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-panelRaised px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 active:translate-y-px disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40;
+    }
+
+    .btn-primary {
+        @apply border-accent/70 bg-accent text-white hover:border-violet-300 hover:bg-violet-500;
+    }
+
+    .btn-success {
+        @apply border-emerald-400/40 bg-emerald-500/90 text-white hover:bg-emerald-400;
+    }
+
+    .btn-quiet {
+        @apply border-transparent bg-transparent text-muted hover:border-line hover:bg-panelRaised hover:text-slate-100;
+    }
+
+    .btn-disabled {
+        @apply pointer-events-none cursor-not-allowed opacity-40;
+    }
+
+    .input-text,
+    .select-custom {
+        @apply min-w-0 rounded-lg border border-line bg-ink/70 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 transition focus:border-accent focus:ring-2 focus:ring-accent/20;
+    }
+
+    .select-custom {
+        @apply w-full cursor-pointer appearance-none;
+        background-image: linear-gradient(45deg, transparent 50%, rgb(var(--theme-muted)) 50%), linear-gradient(135deg, rgb(var(--theme-muted)) 50%, transparent 50%);
+        background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%;
+        background-repeat: no-repeat;
+        background-size: 5px 5px, 5px 5px;
+    }
+
+    .file-item {
+        @apply flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-sm text-slate-300 transition hover:border-line hover:bg-panelRaised;
+    }
+
+    .no-files-placeholder {
+        @apply rounded-lg border border-dashed border-line px-3 py-6 text-center text-xs leading-5 text-muted;
+    }
+
+    .file-item.active {
+        @apply border-accent/60 bg-accent/10 text-white;
+    }
+
+    .file-item-info {
+        @apply flex min-w-0 flex-1 items-center gap-2;
+    }
+
+    .file-item-name {
+        @apply min-w-0 overflow-hidden text-ellipsis whitespace-nowrap;
+    }
+
+    .file-item-remove {
+        @apply rounded-md px-1.5 text-lg leading-none text-muted transition hover:bg-rose-500/10 hover:text-danger;
+    }
+
+    .file-status-indicator {
+        @apply h-1.5 w-1.5 shrink-0 rounded-full;
+    }
+
+    .status-loaded {
+        @apply bg-sky-400;
+    }
+
+    .status-modified {
+        @apply bg-amber-300;
+    }
+
+    .status-compliant {
+        @apply bg-success;
+    }
+
+    .code-view {
+        @apply h-full min-h-0 min-w-0 flex-1 overflow-auto whitespace-pre bg-ink p-5 font-mono text-[13px] leading-6 text-slate-300;
+        tab-size: 4;
+    }
+
+    .code-editor {
+        @apply grid min-h-0 min-w-0 flex-1 grid-cols-[3.25rem_minmax(0,1fr)] overflow-hidden;
+    }
+
+    .code-editor-content {
+        @apply h-full min-h-0 min-w-0 overflow-hidden;
+    }
+
+    .line-gutter {
+        @apply min-h-0 overflow-hidden border-r border-line bg-panel/35 px-3 py-5 text-right font-mono text-[13px] leading-6 text-muted select-none;
+    }
+
+    textarea.code-view {
+        @apply block h-full w-full resize-none border-0 outline-none;
+    }
+
+    .pane-badge {
+        @apply rounded-full border px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide;
+    }
+
+    .badge-original {
+        @apply border-rose-400/30 bg-rose-400/10 text-rose-300;
+    }
+
+    .badge-formatted {
+        @apply border-emerald-400/30 bg-emerald-400/10 text-emerald-300;
+    }
+
+    .diff-line {
+        @apply block min-h-6 w-full px-2;
+    }
+
+    .diff-line.added {
+        @apply border-l-2 border-emerald-400 bg-emerald-400/10 text-emerald-200;
+    }
+
+    .diff-line.normal {
+        @apply text-slate-300;
+    }
+
+    .toast {
+        @apply flex items-center gap-3 rounded-xl border border-line bg-panelRaised/95 px-4 py-3 text-sm text-slate-100 shadow-panel backdrop-blur;
+    }
+
+    .toast-success {
+        @apply border-l-4 border-l-emerald-400;
+    }
+
+    .toast-error {
+        @apply border-l-4 border-l-rose-400;
+    }
+
+    .toast-info {
+        @apply border-l-4 border-l-accent;
+    }
+
+    .drop-overlay {
+        @apply pointer-events-none absolute inset-4 z-50 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-accent bg-ink/95 text-center opacity-0 backdrop-blur transition-opacity;
+    }
+
+    .drop-overlay.active {
+        @apply pointer-events-auto opacity-100;
+    }
+
+    .theme-button {
+        @apply inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-accent/70 hover:bg-panelRaised;
+    }
+
+    .theme-menu {
+        @apply absolute right-0 top-full z-[110] mt-2 max-h-[min(70vh,28rem)] w-72 overflow-y-auto rounded-xl border border-line bg-panelRaised/95 p-2 shadow-panel backdrop-blur-xl;
+    }
+
+    .theme-option {
+        @apply flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-xs text-slate-300 transition hover:bg-panel hover:text-slate-100;
+    }
+
+    .theme-option.active {
+        @apply bg-accent/15 text-slate-100 ring-1 ring-accent/50;
+    }
+
+    .theme-option-swatch {
+        @apply h-7 w-7 shrink-0 rounded-md border border-white/20 shadow-inner;
+    }
+
+    .theme-option-meta {
+        @apply mt-0.5 text-[10px] uppercase tracking-wide text-muted;
+    }
+}

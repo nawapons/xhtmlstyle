@@ -3,146 +3,174 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>XHTML Formatter Dashboard</title>
-    <!-- Modern Typography -->
+    <title>XHTML Formatter</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="index.css">
 </head>
 <body>
-
-    <header>
-        <div class="header-title">
-            <div class="header-logo">F</div>
-            <div>
-                <h1>XHTML Formatter</h1>
-                <p style="font-size: 0.75rem; color: var(--text-secondary);">PrimeFaces & XML Attributes Alignment Tool</p>
+    <div id="drop-zone" class="relative flex h-screen min-h-0 flex-col">
+        <header class="flex h-[76px] shrink-0 items-center justify-between border-b border-line bg-ink/85 px-7 backdrop-blur-xl">
+            <div class="flex items-center gap-3">
+                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-lg font-bold text-white" aria-hidden="true">F</div>
+                <div>
+                    <h1 class="text-base font-semibold tracking-tight text-slate-100">XHTML Formatter</h1>
+                    <p class="mt-0.5 text-xs text-muted">Review and align source before it reaches production.</p>
+                </div>
             </div>
-        </div>
-        <div style="display: flex; align-items: center; gap: 1rem;">
-            <span class="header-version">UTF-8 Thai Encoding</span>
-            <span class="header-version" style="background: var(--accent-purple-glow); border-color: var(--accent-purple);">Local Server</span>
-        </div>
-    </header>
+            <div class="flex items-center gap-2 text-xs text-muted">
+                <span class="hidden rounded-full border border-line bg-panel px-3 py-1.5 xl:inline">Local workspace</span>
+                <span class="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-emerald-300">UTF-8 ready</span>
+                <div class="relative" id="theme-control">
+                    <button id="theme-toggle" class="theme-button" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="theme-menu">
+                        <svg aria-hidden="true" class="h-4 w-4 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.75v2M12 19.25v2M21.25 12h-2M4.75 12h-2M18.54 5.46l-1.42 1.42M6.88 17.12l-1.42 1.42M18.54 18.54l-1.42-1.42M6.88 6.88 5.46 5.46"/></svg>
+                        <span id="theme-label">Tokyo Night</span>
+                        <svg aria-hidden="true" class="h-3.5 w-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 9 5 5 5-5"/></svg>
+                    </button>
+                    <div id="theme-menu" class="theme-menu hidden" role="listbox" aria-label="Choose a theme"></div>
+                </div>
+            </div>
+        </header>
 
-    <div class="main-container" id="drop-zone">
-        <!-- Drag and Drop Overlay -->
+        <div class="grid min-h-0 flex-1 grid-cols-[220px_minmax(0,1fr)_260px]">
+            <aside class="flex min-h-0 flex-col border-r border-line bg-panel/70">
+                <div class="flex items-center justify-between border-b border-line px-4 py-4">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted">Workspace</p>
+                        <h2 class="mt-1 text-sm font-semibold text-slate-100">Files</h2>
+                    </div>
+                    <span id="file-count" class="rounded-full border border-line bg-panelRaised px-2 py-0.5 text-xs text-slate-300">0</span>
+                </div>
+
+                <div id="file-items-container" class="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
+                    <div class="rounded-lg border border-dashed border-line px-3 py-6 text-center text-xs leading-5 text-muted">No files loaded.<br>Use Open or drop files here.</div>
+                </div>
+
+                <div class="space-y-2 border-t border-line p-3">
+                    <button class="btn btn-primary btn-disabled w-full text-xs" id="btn-format-all" title="Format all loaded files" disabled>Format all</button>
+                    <button class="btn btn-success btn-disabled w-full text-xs" id="btn-save-all" title="Save all formatted files" disabled>Save all</button>
+                </div>
+            </aside>
+
+            <main class="flex min-h-0 min-w-0 flex-col bg-ink">
+                <div class="flex shrink-0 items-center gap-3 border-b border-line bg-panel/55 px-5 py-3">
+                    <div class="flex min-w-0 flex-1 items-center gap-2">
+                        <span class="hidden shrink-0 text-xs font-medium text-muted xl:inline">Source file</span>
+                        <input type="text" id="file-path" class="input-text flex-1" placeholder="Enter an absolute XHTML/HTML path">
+                        <button class="btn shrink-0" id="btn-browse" title="Select file using explorer dialog">
+                            <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.75 6.75h5l1.5 2h10v8.5a1.75 1.75 0 0 1-1.75 1.75h-13A1.75 1.75 0 0 1 3.75 17.25z"/><path d="M3.75 6.75V5.5a1.75 1.75 0 0 1 1.75-1.75h3l1.5 2h2.25"/></svg>
+                            Browse
+                        </button>
+                        <input type="file" id="file-selector" accept=".xhtml,.html,.xml" multiple hidden>
+                        <button class="btn shrink-0" id="btn-load">Open</button>
+                    </div>
+                    <div class="flex shrink-0 gap-2">
+                        <button class="btn btn-primary btn-disabled" id="btn-format" disabled>
+                            <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m13 3-9 10h7l-1 8 9-11h-7z"/></svg>
+                            Format
+                        </button>
+                        <button class="btn btn-success btn-disabled" id="btn-save" disabled>
+                            <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.75h11.5L20 8.25v11H5z"/><path d="M8 4.75v5h8v-5M8 19.25v-5h8v5"/></svg>
+                            Save
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex min-h-0 flex-1 flex-col">
+                    <div class="flex items-center justify-between border-b border-line bg-panel/30 px-5 py-3">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted">Comparison</p>
+                            <p class="mt-1 text-xs text-slate-500">Review formatting changes before saving.</p>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs text-muted">
+                            <span class="h-2 w-2 rounded-full bg-rose-400"></span> Original
+                            <span class="ml-2 h-2 w-2 rounded-full bg-emerald-400"></span> Formatted
+                        </div>
+                    </div>
+
+                    <div class="grid min-h-0 flex-1 grid-cols-2 bg-ink">
+                        <section class="flex min-h-0 min-w-0 flex-col border-r border-line">
+                            <div class="flex shrink-0 items-center justify-between border-b border-line bg-panelRaised/60 px-5 py-3">
+                                <span class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-300">Original code</span>
+                                <span class="pane-badge badge-original">Read-only</span>
+                            </div>
+                            <div class="code-editor">
+                                <pre class="line-gutter" id="original-lines" aria-hidden="true">1</pre>
+                                <div class="code-editor-content">
+                                    <textarea class="code-view" id="original-view" placeholder="File content will appear here after loading..." readonly></textarea>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="flex min-h-0 min-w-0 flex-col">
+                            <div class="flex shrink-0 items-center justify-between border-b border-line bg-panelRaised/60 px-5 py-3">
+                                <span class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-300">Formatted preview</span>
+                                <span class="pane-badge badge-formatted" id="format-badge">No changes</span>
+                            </div>
+                            <div class="code-editor">
+                                <pre class="line-gutter" id="formatted-lines" aria-hidden="true">1</pre>
+                                <div class="code-editor-content">
+                                    <div class="code-view" id="formatted-view" style="display: none;"></div>
+                                    <textarea class="code-view" id="formatted-raw-view" placeholder="Formatted preview will appear here..." readonly></textarea>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </main>
+
+            <aside class="min-h-0 overflow-y-auto border-l border-line bg-panel/70">
+                <div class="border-b border-line px-5 py-5">
+                    <p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted">Configuration</p>
+                    <h2 class="mt-1 text-sm font-semibold text-slate-100">Formatting rules</h2>
+                    <p class="mt-2 text-xs leading-5 text-muted">Tune the output without changing the source until you save.</p>
+                </div>
+
+                <div class="space-y-5 px-5 py-5">
+                    <div>
+                        <label class="mb-2 block text-xs font-medium text-slate-300" for="opt-mode">Execution mode</label>
+                        <select id="opt-mode" class="select-custom">
+                            <option value="multiline-only">Multiline tags only (safest)</option>
+                            <option value="all">Format all tags</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="mb-2 block text-xs font-medium text-slate-300" for="opt-indent">Indent size</label>
+                            <input type="number" id="opt-indent" class="input-text w-full" value="4" min="1" max="8">
+                        </div>
+                        <div>
+                            <label class="mb-2 block text-xs font-medium text-slate-300" for="opt-space-after">After =</label>
+                            <input type="number" id="opt-space-after" class="input-text w-full" value="1" min="0" max="5">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-xs font-medium text-slate-300" for="opt-min-spaces">Minimum spaces before =</label>
+                        <input type="number" id="opt-min-spaces" class="input-text w-full" value="3" min="1" max="15">
+                    </div>
+
+                    <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-ink/40 p-3 text-xs leading-5 text-slate-300 transition hover:border-slate-500">
+                        <input type="checkbox" id="opt-backup" class="peer sr-only" checked>
+                        <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border border-line bg-ink text-transparent peer-checked:border-accent peer-checked:bg-accent peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-accent/70">✓</span>
+                        <span><strong class="font-medium text-slate-100">Create backup on save</strong><br><span class="text-muted">Keep a .bak copy beside the original file.</span></span>
+                    </label>
+                </div>
+
+                <div class="mx-5 border-t border-line pt-5 text-xs leading-5 text-muted">
+                    <p class="font-medium text-slate-300">Safe by default</p>
+                    <p class="mt-1">JSF EL expressions, Thai characters, scripts, and styles remain intact during formatting.</p>
+                </div>
+            </aside>
+        </div>
+
         <div class="drop-overlay" id="drop-overlay">
-            <div class="drop-icon">💧</div>
-            <h2 style="font-weight: 600;">Drop XHTML/HTML file to load</h2>
-            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.5rem;">The file will be read from your local system</p>
+            <svg aria-hidden="true" class="mb-4 h-12 w-12 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M5 14.5v3.75A1.75 1.75 0 0 0 6.75 20h10.5A1.75 1.75 0 0 0 19 18.25V14.5"/></svg>
+            <h2 class="text-lg font-semibold text-slate-100">Drop XHTML or HTML files here</h2>
+            <p class="mt-2 text-sm text-muted">They will be loaded into this local workspace.</p>
         </div>
-
-        <!-- Sidebar (Settings) -->
-        <aside class="sidebar">
-            <div class="sidebar-section">
-                <h2>Formatting Rules</h2>
-                
-                <div class="form-group">
-                    <label for="opt-mode">Execution Mode</label>
-                    <select id="opt-mode" class="select-custom">
-                        <option value="multiline-only">Multiline Tags Only (Safest)</option>
-                        <option value="all">Format All Tags</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="opt-indent">Indent size (Spaces)</label>
-                    <input type="number" id="opt-indent" class="input-text" value="4" min="1" max="8">
-                </div>
-
-                <div class="form-group">
-                    <label for="opt-min-spaces">Min spaces before '='</label>
-                    <input type="number" id="opt-min-spaces" class="input-text" value="3" min="1" max="15">
-                </div>
-
-                <div class="form-group">
-                    <label for="opt-space-after">Spaces after '='</label>
-                    <input type="number" id="opt-space-after" class="input-text" value="1" min="0" max="5">
-                </div>
-            </div>
-
-            <div class="sidebar-section">
-                <h2>Operations</h2>
-                <label class="checkbox-container">
-                    <input type="checkbox" id="opt-backup" checked>
-                    <div class="checkbox-custom"></div>
-                    <span>Create backup (.bak) on save</span>
-                </label>
-            </div>
-
-            <div class="sidebar-section" style="margin-top: auto;">
-                <div style="border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
-                    <p style="font-size: 0.75rem; color: var(--text-secondary); line-height: 1.5;">
-                        This utility formats attributes vertically in multi-line tags inside XHTML / PrimeFaces source files while keeping JSF EL expressions and Thai characters intact.
-                    </p>
-                </div>
-            </div>
-        </aside>
-
-        <!-- File list pane -->
-        <aside class="file-list-pane">
-            <div class="file-list-header">
-                <h2>Files</h2>
-                <span class="file-count-badge" id="file-count">0</span>
-            </div>
-            
-            <div class="file-items-container" id="file-items-container">
-                <div class="no-files-placeholder">No files loaded.<br>Use Browse or drag & drop.</div>
-            </div>
-
-            <div class="batch-actions-container">
-                <button class="btn btn-primary btn-disabled" id="btn-format-all" style="font-size: 0.8rem; padding: 0.5rem;" title="Format all loaded files">Format All</button>
-                <button class="btn btn-success btn-disabled" id="btn-save-all" style="font-size: 0.8rem; padding: 0.5rem;" title="Save all formatted files">Save All</button>
-            </div>
-        </aside>
-
-        <!-- Main Workspace -->
-        <main class="workspace">
-            <!-- Control bar -->
-            <div class="control-bar">
-                <div class="file-path-input-container">
-                    <input type="text" id="file-path" class="input-text" style="flex-grow: 1;" placeholder="Enter absolute file path (e.g. E:\_project\examples\sample.xhtml)">
-                    <button class="btn" id="btn-browse" title="Select file using explorer dialog">Browse...</button>
-                    <input type="file" id="file-selector" accept=".xhtml,.html,.xml" multiple hidden>
-                    <button class="btn" id="btn-load">Load File</button>
-                </div>
-                <div style="display: flex; gap: 0.75rem;">
-                    <button class="btn btn-primary btn-disabled" id="btn-format">Format Code</button>
-                    <button class="btn btn-success btn-disabled" id="btn-save">Save Changes</button>
-                </div>
-            </div>
-
-            <!-- Editor View -->
-            <div class="editor-container">
-                <!-- Original Pane -->
-                <div class="editor-pane">
-                    <div class="pane-header">
-                        <span class="pane-title">Original Code</span>
-                        <span class="pane-badge badge-original">read-only</span>
-                    </div>
-                    <textarea class="code-view" id="original-view" placeholder="File content will appear here after loading..." readonly></textarea>
-                </div>
-
-                <!-- Formatted Pane -->
-                <div class="editor-pane">
-                    <div class="pane-header">
-                        <span class="pane-title">Formatted Code Preview</span>
-                        <span class="pane-badge badge-formatted" id="format-badge">no changes</span>
-                    </div>
-                    <!-- Diff element to render line comparisons -->
-                    <div class="code-view" id="formatted-view" style="display: none;"></div>
-                    <!-- Raw textarea when editing/viewing raw text -->
-                    <textarea class="code-view" id="formatted-raw-view" placeholder="Formatted preview will appear here..." readonly></textarea>
-                </div>
-            </div>
-        </main>
+        <div class="toaster fixed bottom-6 right-6 z-[1000] flex max-w-[400px] flex-col gap-3" id="toaster" aria-live="polite"></div>
     </div>
-
-    <!-- Toast Notifications -->
-    <div class="toaster" id="toaster"></div>
 
     <script src="index-ui.js"></script>
 </body>
