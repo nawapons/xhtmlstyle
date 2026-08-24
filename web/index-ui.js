@@ -12,6 +12,7 @@ async function apiFetch(url, options = {}) {
         const elBtnLoad = document.getElementById('btn-load');
         const elBtnFormat = document.getElementById('btn-format');
         const elBtnSave = document.getElementById('btn-save');
+        const elBtnDownload = document.getElementById('btn-download');
         const elOriginalView = document.getElementById('original-view');
         const elOriginalLines = document.getElementById('original-lines');
         const elFormattedView = document.getElementById('formatted-view');
@@ -201,7 +202,7 @@ async function apiFetch(url, options = {}) {
         syncLineNumbers(elFormattedRawView, elFormattedLines);
         
         // State variables
-        let loadedFiles = []; // Array of { path, name, content, formattedContent, tagsFormattedCount, status, browserOnly }
+        let loadedFiles = []; // Array of { path, name, content, formattedContent, tagsFormattedCount, status, browserOnly, fileHandle }
         let activeFileIndex = -1;
 
         // Initialize Settings from API
@@ -270,21 +271,25 @@ async function apiFetch(url, options = {}) {
         }
 
         // Load files selected by the browser when no absolute path is exposed.
-        function loadBrowserFile(file) {
+        function loadBrowserFile(file, fileHandle = null) {
             if (!isXhtmlFile(file.name)) {
                 rejectUnsupportedFile(file.name);
                 return false;
             }
 
             const reader = new FileReader();
-            reader.onload = event => addFileToList(file.name, file.name, event.target.result, true);
+            reader.onload = event => addFileToList(file.name, file.name, event.target.result, true, fileHandle);
             reader.onerror = () => showToast(`Error reading file: ${file.name}`, "error");
             reader.readAsText(file, "UTF-8");
             return true;
         }
 
+        async function loadBrowserFileHandle(fileHandle) {
+            return loadBrowserFile(await fileHandle.getFile(), fileHandle);
+        }
+
         // Add file helper
-        function addFileToList(path, name, content, browserOnly = false) {
+        function addFileToList(path, name, content, browserOnly = false, fileHandle = null) {
             const existingIndex = loadedFiles.findIndex(f => f.path === path);
             if (existingIndex !== -1) {
                 // Update existing file content
@@ -293,6 +298,7 @@ async function apiFetch(url, options = {}) {
                 loadedFiles[existingIndex].tagsFormattedCount = 0;
                 loadedFiles[existingIndex].status = "loaded";
                 loadedFiles[existingIndex].browserOnly = browserOnly;
+                loadedFiles[existingIndex].fileHandle = fileHandle;
                 
                 showToast(`Reloaded: ${name}`, "info");
                 renderFileList();
@@ -306,7 +312,8 @@ async function apiFetch(url, options = {}) {
                     formattedContent: "",
                     tagsFormattedCount: 0,
                     status: "loaded",
-                    browserOnly
+                    browserOnly,
+                    fileHandle
                 });
                 showToast(`Added to list: ${name}`, "success");
                 renderFileList();
@@ -329,7 +336,7 @@ async function apiFetch(url, options = {}) {
                 elFilePath.value = "";
                 setButtonDisabled(elBtnFormat, true);
                 setButtonDisabled(elBtnSave, true);
-                elBtnSave.textContent = "Save";
+                setButtonDisabled(elBtnDownload, true);
                 renderFileList();
                 return;
             }
@@ -337,7 +344,6 @@ async function apiFetch(url, options = {}) {
             activeFileIndex = index;
             const file = loadedFiles[index];
             elFilePath.value = file.path;
-            elBtnSave.textContent = file.browserOnly ? "Download" : "Save";
             elOriginalView.value = file.content;
             updateLineNumbers(elOriginalView, elOriginalLines, file.content);
             
@@ -351,11 +357,13 @@ async function apiFetch(url, options = {}) {
                     elFormatBadge.textContent = "Compliant (0 changes)";
                     elFormatBadge.className = "pane-badge badge-formatted";
                     setButtonDisabled(elBtnSave, true);
+                    setButtonDisabled(elBtnDownload, true);
                 } else {
                     elFormatBadge.textContent = `${file.tagsFormattedCount} tags changed`;
                     elFormatBadge.className = "pane-badge badge-formatted";
                     renderDiff(file.content, file.formattedContent);
-                    setButtonDisabled(elBtnSave, false);
+                    setButtonDisabled(elBtnSave, file.browserOnly && !file.fileHandle);
+                    setButtonDisabled(elBtnDownload, false);
                 }
             } else {
                 // Unformatted state
@@ -366,6 +374,7 @@ async function apiFetch(url, options = {}) {
                 elFormatBadge.textContent = "unformatted";
                 elFormatBadge.className = "pane-badge";
                 setButtonDisabled(elBtnSave, true);
+                setButtonDisabled(elBtnDownload, true);
             }
             
             setButtonDisabled(elBtnFormat, false);
@@ -455,8 +464,45 @@ async function apiFetch(url, options = {}) {
             selectFile(activeFileIndex);
         }
 
+        async function browseBackendFiles() {
+            elBtnBrowse.textContent = "Browsing...";
+            setButtonDisabled(elBtnBrowse, true);
+
+            try {
+                const response = await apiFetch('/api/browse-file', { method: 'POST' });
+                const data = await response.json();
+                if (!response.ok) {
+                    showToast(data.error || "Failed to browse files.", "error");
+                    return;
+                }
+
+                for (const filePath of data.filePaths || []) await loadAndAddFile(filePath);
+                showToast(data.filePaths?.length ? `Added ${data.filePaths.length} files to list.` : "No files selected.", "info");
+            } catch (error) {
+                showToast("Error connecting to the file browser.", "error");
+            } finally {
+                elBtnBrowse.textContent = "Browse";
+                setButtonDisabled(elBtnBrowse, false);
+            }
+        }
+
         // Action: Browse File (Supports selecting multiple files)
-        elBtnBrowse.addEventListener('click', () => elFileSelector.click());
+        elBtnBrowse.addEventListener('click', async () => {
+            if (!window.showOpenFilePicker) {
+                await browseBackendFiles();
+                return;
+            }
+
+            try {
+                const fileHandles = await window.showOpenFilePicker({
+                    multiple: true,
+                    types: [{ description: "XHTML files", accept: { "application/xhtml+xml": [".xhtml"] } }]
+                });
+                for (const fileHandle of fileHandles) await loadBrowserFileHandle(fileHandle);
+            } catch (error) {
+                if (error.name !== "AbortError") showToast("Unable to access selected files.", "error");
+            }
+        });
 
         elFileSelector.addEventListener('change', event => {
             const files = Array.from(event.target.files || []);
@@ -572,7 +618,7 @@ async function apiFetch(url, options = {}) {
             }
         });
 
-        // Action: Save File (Active File)
+        // Action: Download File (Active File)
         function downloadFormattedFile(file, selectAfter = true) {
             const blob = new Blob([file.formattedContent], { type: "text/plain;charset=utf-8" });
             const url = URL.createObjectURL(blob);
@@ -584,23 +630,58 @@ async function apiFetch(url, options = {}) {
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
 
+            if (file.browserOnly) {
+                file.content = file.formattedContent;
+                file.formattedContent = "";
+                file.tagsFormattedCount = 0;
+                file.status = "compliant";
+                if (selectAfter) selectFile(loadedFiles.indexOf(file));
+            }
+            showToast(`Downloaded formatted file: ${file.name}`, "success");
+        }
+
+        elBtnDownload.addEventListener('click', () => {
+            if (activeFileIndex === -1) return;
+            const file = loadedFiles[activeFileIndex];
+            if (file.formattedContent) downloadFormattedFile(file);
+        });
+
+        async function saveBrowserFile(file) {
+            const permission = await file.fileHandle.requestPermission({ mode: "readwrite" });
+            if (permission !== "granted") throw new Error("Write permission was not granted.");
+
+            const writable = await file.fileHandle.createWritable();
+            await writable.write(file.formattedContent);
+            await writable.close();
+
             file.content = file.formattedContent;
             file.formattedContent = "";
             file.tagsFormattedCount = 0;
             file.status = "compliant";
-            if (selectAfter) selectFile(loadedFiles.indexOf(file));
-            showToast(`Downloaded formatted file: ${file.name}`, "success");
+            showToast(`Saved "${file.name}" successfully!`, "success");
         }
 
+        // Action: Save File (Active File)
         elBtnSave.addEventListener('click', async () => {
             if (activeFileIndex === -1) return;
             const file = loadedFiles[activeFileIndex];
             if (!file.formattedContent) return;
 
-            if (file.browserOnly) {
-                downloadFormattedFile(file);
+            if (file.fileHandle) {
+                elBtnSave.textContent = "Saving...";
+                setButtonDisabled(elBtnSave, true);
+                try {
+                    await saveBrowserFile(file);
+                } catch (err) {
+                    showToast(err.message || "Failed to save file.", "error");
+                } finally {
+                    elBtnSave.textContent = "Save";
+                    selectFile(activeFileIndex);
+                }
                 return;
             }
+
+            if (file.browserOnly) return;
             
             elBtnSave.textContent = "Saving...";
             setButtonDisabled(elBtnSave, true);
@@ -623,7 +704,6 @@ async function apiFetch(url, options = {}) {
                     file.formattedContent = "";
                     file.tagsFormattedCount = 0;
                     file.status = "compliant";
-                    selectFile(activeFileIndex);
                 } else {
                     showToast(data.error || "Failed to save file.", "error");
                 }
@@ -631,7 +711,7 @@ async function apiFetch(url, options = {}) {
                 showToast("Error connecting to server backend", "error");
             } finally {
                 elBtnSave.textContent = "Save";
-                setButtonDisabled(elBtnSave, false);
+                selectFile(activeFileIndex);
             }
         });
 
@@ -645,6 +725,15 @@ async function apiFetch(url, options = {}) {
             
             let saveCount = 0;
             for (const file of modifiedFiles) {
+                if (file.fileHandle) {
+                    try {
+                        await saveBrowserFile(file);
+                        saveCount++;
+                    } catch (error) {
+                        console.error("Save all error: ", error);
+                    }
+                    continue;
+                }
                 if (file.browserOnly) {
                     downloadFormattedFile(file, false);
                     saveCount++;
